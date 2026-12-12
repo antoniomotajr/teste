@@ -139,6 +139,33 @@ input:focus{outline:none;border-color:var(--primary)}
 }
 #side{height:100vh;height:100dvh}
 @media(max-width:760px){#side{height:auto}}
+/* ===== BARRA SUPERIOR COM O NOME DO USUÁRIO ===== */
+#col{min-width:0}
+#topbar{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.7rem 2rem;padding-top:max(.7rem,env(safe-area-inset-top));background:var(--bg);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:30}
+.tb-salon{font-family:'Fraunces',Georgia,serif;font-weight:700;color:var(--primary)}
+.tb-user{display:flex;align-items:center;gap:.7rem;min-width:0;margin-left:auto}
+.tb-user .av{width:38px;height:38px;overflow:hidden}
+.tb-user img{width:100%;height:100%;object-fit:cover}
+.tb-txt{line-height:1.2;min-width:0;text-align:right}
+.tb-txt b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+.tb-txt small{opacity:.7;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+@media(max-width:760px){#topbar{padding:.6rem 1rem;padding-top:max(.6rem,env(safe-area-inset-top))}.tb-txt small{display:none}}
+/* ===== PAINEL ADMIN E COMUNICADOS ===== */
+select,textarea{width:100%;padding:.75rem 1rem;border-radius:12px;border:1.5px solid var(--border);background:#fff;font:inherit;color:var(--text)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem;margin-bottom:1rem}
+.stats .card{text-align:center;padding:.9rem}.stats b{display:block;font-size:1.6rem;color:var(--primary)}
+.tabs{display:flex;gap:.5rem;margin-bottom:1rem;flex-wrap:wrap}
+.tab{padding:.45rem 1rem;border-radius:999px;border:1.5px solid var(--border);background:#fff;font-weight:500}
+.tab.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.acts{display:flex;gap:.4rem;flex-wrap:wrap}
+.bdg{background:var(--primary);color:#fff;border-radius:999px;font-size:.7rem;font-style:normal;padding:.05rem .45rem;margin-left:.3rem}
+.nav.on .bdg{background:#fff;color:var(--primary)}
+.notice{margin-bottom:.6rem}.notice.new{border-color:var(--primary);border-width:2px}.notice p{margin-top:.3rem}
+.batch{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;margin-bottom:.75rem}
+.batch select{width:auto;flex:1 1 140px}
+.chk{display:flex;align-items:center;gap:.5rem;font-weight:500;margin:0}
+input[type=checkbox]{width:auto;accent-color:var(--primary);transform:scale(1.25);margin-right:.4rem}
+a.btn{text-decoration:none}
 </style>
 </head>
 <body>
@@ -163,7 +190,7 @@ input:focus{outline:none;border-color:var(--primary)}
 <!-- ===== 7. HTML: PAINEL DO CLIENTE ===== -->
 <section id="app" class="hidden">
   <nav id="side"></nav>
-  <main id="main"></main>
+  <div id="col"><header id="topbar"></header><main id="main"></main></div>
 </section>
 
 <div id="modalRoot"></div>
@@ -175,6 +202,14 @@ const CFG = {
   // Cole aqui o Client ID OAuth do Google Cloud (termina em .apps.googleusercontent.com).
   // Vazio = usa o login simulado. Preenchido = usa o botão oficial "Fazer login com o Google".
   googleClientId: '888060519477-5odcdl3sqk629p7td69e2f5arj30and1.apps.googleusercontent.com',
+  // E-mails com acesso ao Painel admin (use o Gmail da dona do estúdio)
+  adminEmails: ['antoniomotajr@gmail.com', 'efmaniademanicure@gmail.com'],
+  // Mensagens prontas do WhatsApp (admin). Use {nome} {salao} {servico} {data} {hora}
+  msgs: {
+    cancel:   {label:'Cancelamento',  text:'Olá, {nome}! Aqui é do {salao}. Precisamos cancelar o seu agendamento de {servico} ({data} às {hora}). Pedimos desculpas pelo transtorno e ficamos à disposição para marcar um novo horário.'},
+    postpone: {label:'Adiamento',     text:'Olá, {nome}! Aqui é do {salao}. Precisamos adiar o seu agendamento de {servico} ({data} às {hora}). Entraremos em contato para combinar a nova data. Pedimos desculpas pelo transtorno.'},
+    move:     {label:'Remanejamento', text:'Olá, {nome}! Aqui é do {salao}. Precisamos remanejar o seu agendamento de {servico} ({data} às {hora}) para outro horário. Qual horário seria melhor para você? Aguardamos o seu retorno.'}
+  },
   whatsapp: '5561981778937',                         // DDI + DDD + número, só dígitos
   instagram: 'https://www.instagram.com/efmaniademanicure/',
   address: 'Rua das Flores, 123, Sala 4 · Asa Sul, Brasília - DF · CEP 70000-000',
@@ -217,6 +252,7 @@ const ICON = {
   list:'<svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
   shop:'<svg viewBox="0 0 24 24"><path d="M4 9l1-5h14l1 5M4 9v11h16V9M4 9c0 2 4 2 4 0 0 2 4 2 4 0 0 2 4 2 4 0 0 2 4 2 4 0"/></svg>',
   lock:'<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+  adm:'<svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',
   out:'<svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>',
   logo:'<svg viewBox="0 0 64 64" style="stroke-width:3"><rect x="18" y="28" width="28" height="28" rx="9"/><rect x="25" y="14" width="14" height="14" rx="3"/></svg>'
 };
@@ -264,7 +300,7 @@ function onGoogle(resp){
   catch(e){ return toast('Falha ao ler a conta Google.'); }
   const email=(p.email||'').toLowerCase(), users=getUsers();
   if(users[email]) return startSession(users[email]);       // já cadastrado
-  loginStep2({name:p.name||email.split('@')[0],email});     // primeiro acesso: pede telefone
+  loginStep2({name:p.name||email.split('@')[0],email,picture:p.picture||''});     // primeiro acesso: pede telefone
 }
 function loginStep1(){
   if(CFG.googleClientId) return loginGoogle();
@@ -313,14 +349,21 @@ const MENU=[['novo','Novo agendamento','cal'],['meus','Meus agendamentos','list'
 let view='novo';
 function showApp(){
   $('#home').classList.add('hidden'); $('#app').classList.remove('hidden'); go('novo');
+  const n=unread(); if(n) setTimeout(()=>toast(n===1?'Você tem 1 comunicado do estúdio.':`Você tem ${n} comunicados do estúdio.`),400);
+}
+/* Barra superior: mostra quem está logado */
+function renderTopbar(){
+  const first=esc(user.name.split(' ')[0]);
+  const pic=user.picture?`<img src="${esc(user.picture)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:'';
+  $('#topbar').innerHTML=`<span class="tb-salon">${esc(CFG.salon)}</span><div class="tb-user"><div class="tb-txt"><b>Olá, ${first}</b><small>${esc(user.email)}</small></div><span class="av">${pic||esc(user.name[0].toUpperCase())}</span></div>`;
 }
 function go(v){
-  view=v;
+  view=v; renderTopbar();
   $('#side').innerHTML=`<div class="brand"><img src="logo.png" alt="${esc(CFG.salon)}" style="height:60px;max-width:100%;object-fit:contain"></div>`+
-    MENU.map(([k,l,i])=>`<button class="nav ${k===v?'on':''}" data-v="${k}">${ICON[i]}<span>${l}</span></button>`).join('')+
+    MENU.concat(isAdmin()?[['admin','Painel admin','adm']]:[]).map(([k,l,i])=>`<button class="nav ${k===v?'on':''}" data-v="${k}">${ICON[i]}<span>${l}${k==='meus'&&unread()?` <i class="bdg">${unread()}</i>`:''}</span></button>`).join('')+
     `<button class="nav out" data-v="sair">${ICON.out}<span>Sair</span></button>`;
   $('#side').querySelectorAll('.nav').forEach(b=>b.onclick=()=>b.dataset.v==='sair'?logout():go(b.dataset.v));
-  ({novo:viewNovo,meus:viewMeus,estab:viewEstab,priv:viewPriv})[v]();
+  ({novo:viewNovo,meus:viewMeus,estab:viewEstab,priv:viewPriv,admin:viewAdmin})[v]();
   window.scrollTo(0,0);
 }
 
@@ -380,15 +423,81 @@ function drawSum(){
 /* ===== 15. TELA: MEUS AGENDAMENTOS ===== */
 function viewMeus(){
   const mine=getAppts().filter(a=>a.email===user.email).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
-  $('#main').innerHTML=`<h2>Meus agendamentos</h2><p class="sub">Seus horários reservados.</p>`+
-    (mine.length?mine.map(a=>`<div class="card appt"><div><b>${esc(a.service)}</b> <span class="tag ${a.status==='Cancelado'?'cancel':''}">${a.status}</span><br>${fmtDate(a.date)} às ${a.time} · ${money(a.price)}</div>${a.status==='Confirmado'?`<button class="btn ghost sm" data-c="${a.id}">Cancelar</button>`:''}</div>`).join('')
+  $('#main').innerHTML=`<h2>Meus agendamentos</h2><p class="sub">Seus horários reservados.</p>`+noticesHTML()+
+    (mine.length?mine.map(a=>`<div class="card appt"><div><b>${esc(a.service)}</b> <span class="tag ${a.status==='Cancelado'?'cancel':''}">${a.status}</span><br>${fmtDate(a.date)} às ${a.time} · ${money(a.price)}${a.note?`<br><small>${esc(a.note)}</small>`:''}</div>${a.status==='Confirmado'?`<button class="btn ghost sm" data-c="${a.id}">Cancelar</button>`:''}</div>`).join('')
     :`<div class="card empty">Você ainda não tem agendamentos.<br><br><button class="btn" id="n">Agendar agora</button></div>`);
+  markNoticesRead();
   $('#n')&&($('#n').onclick=()=>go('novo'));
   $('#main').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{
     if(!confirm('Cancelar este agendamento?')) return;
     const all=getAppts(); const a=all.find(x=>x.id==b.dataset.c); if(a)a.status='Cancelado';
     store.set('sb_appts',all); toast('Agendamento cancelado.'); viewMeus();
   });
+}
+
+/* ===== 15b. COMUNICADOS (cliente) ===== */
+const getNotices=()=>store.get('sb_notices',[]);
+const unread=()=>getNotices().filter(n=>n.email===user.email&&!n.read).length;
+function noticesHTML(){
+  const ns=getNotices().filter(n=>n.email===user.email).sort((a,b)=>b.at.localeCompare(a.at)).slice(0,5);
+  if(!ns.length) return '';
+  return `<div class="sec"><h3>Comunicados do estúdio</h3>${ns.map(n=>`<div class="card notice ${n.read?'':'new'}"><small>${new Date(n.at).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}${n.read?'':' · <b>novo</b>'}</small><p>${esc(n.text)}</p></div>`).join('')}</div><div class="sec"><h3>Agendamentos</h3></div>`;
+}
+function markNoticesRead(){
+  const ns=getNotices(); let ch=false;
+  ns.forEach(n=>{if(n.email===user.email&&!n.read){n.read=true;ch=true}});
+  if(ch){store.set('sb_notices',ns); const b=$('.bdg'); if(b) b.remove();}
+}
+
+/* ===== 15c. PAINEL ADMIN: lista com mensagens prontas no WhatsApp (individual ou em lote) ===== */
+const isAdmin=()=>!!user&&CFG.adminEmails.some(e=>e.toLowerCase()===user.email);
+let admF='futuros', admKey='cancel'; const admSel=new Set();
+const waNum=ph=>{const d=(ph||'').replace(/\D/g,''); return d.length>=12?d:(d?'55'+d:'')};
+const fillMsg=(k,a)=>CFG.msgs[k].text.replace(/\{nome\}/g,a.name.split(' ')[0]).replace(/\{salao\}/g,CFG.salon).replace(/\{servico\}/g,a.service).replace(/\{data\}/g,fmtDate(a.date)).replace(/\{hora\}/g,a.time);
+const waLink=(k,a)=>waNum(a.phone)?`https://wa.me/${waNum(a.phone)}?text=${encodeURIComponent(fillMsg(k,a))}`:'';
+function viewAdmin(){
+  if(!isAdmin()) return go('novo');
+  const all=getAppts(), today=ymd(new Date());
+  const cnt=[all.filter(a=>a.date===today&&a.status==='Confirmado').length, all.filter(a=>a.date>=today&&a.status==='Confirmado').length, all.filter(a=>a.status==='Cancelado').length];
+  const list=all.filter(a=>admF==='futuros'?(a.date>=today&&a.status==='Confirmado'):admF==='cancelados'?a.status==='Cancelado':true)
+    .sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  const conf=list.filter(a=>a.status==='Confirmado');
+  [...admSel].forEach(id=>{if(!conf.some(a=>a.id===id)) admSel.delete(id)});
+  $('#main').innerHTML=`<h2>Painel admin</h2><p class="sub">Avise o cliente pelo WhatsApp com mensagem pronta, um a um ou em lote.</p>
+    <div class="stats"><div class="card"><b>${cnt[0]}</b>hoje</div><div class="card"><b>${cnt[1]}</b>próximos</div><div class="card"><b>${cnt[2]}</b>cancelados</div></div>
+    <div class="tabs">${[['futuros','Próximos'],['todos','Todos'],['cancelados','Cancelados']].map(([k,l])=>`<button class="tab ${k===admF?'on':''}" data-f="${k}">${l}</button>`).join('')}</div>
+    <div class="card batch"><label class="chk"><input type="checkbox" id="selAll" aria-label="Selecionar todos"> Selecionar todos (${conf.length})</label>
+      <select id="bk" aria-label="Mensagem">${Object.entries(CFG.msgs).map(([k,m])=>`<option value="${k}">${esc(m.label)}</option>`).join('')}</select>
+      <button class="btn sm" id="bsend">Enviar em lote</button></div>`+
+    (list.length?list.map(a=>{const ok=a.status==='Confirmado';
+      return `<div class="card appt"><div>${ok?`<input type="checkbox" class="sel" data-id="${a.id}" aria-label="Selecionar ${esc(a.name)}">`:''}<b>${esc(a.name)}</b> <span class="tag ${ok?'':'cancel'}">${a.status}</span><br>${esc(a.service)} · ${fmtDate(a.date)} às ${a.time} · ${money(a.price)}<br><small>${esc(a.phone||'sem telefone')}${a.note?' · '+esc(a.note):''}</small></div>
+      <div class="acts">${ok?(waLink('cancel',a)?Object.entries(CFG.msgs).map(([k,m])=>`<a class="btn ghost sm" href="${waLink(k,a)}" target="_blank" rel="noopener">${esc(m.label)}</a>`).join(''):'<small>Sem telefone</small>')+`<button class="btn ghost sm" data-x="${a.id}">Marcar cancelado</button>`:''}</div></div>`}).join('')
+    :'<div class="card empty">Nenhum agendamento nesta lista.</div>');
+  const syncBatch=()=>{ $('#bsend').disabled=!admSel.size; $('#bsend').textContent=`Enviar em lote (${admSel.size})`; $('#selAll').checked=conf.length>0&&admSel.size===conf.length; };
+  $('#bk').value=admKey; $('#bk').onchange=e=>{admKey=e.target.value};
+  $('#selAll').onchange=e=>{ conf.forEach(a=>e.target.checked?admSel.add(a.id):admSel.delete(a.id)); $('#main').querySelectorAll('.sel').forEach(c=>c.checked=e.target.checked); syncBatch(); };
+  $('#main').querySelectorAll('.sel').forEach(c=>{ c.checked=admSel.has(+c.dataset.id); c.onchange=()=>{ c.checked?admSel.add(+c.dataset.id):admSel.delete(+c.dataset.id); syncBatch(); }; });
+  $('#main').querySelectorAll('.tab').forEach(b=>b.onclick=()=>{admF=b.dataset.f;admSel.clear();viewAdmin()});
+  $('#main').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{
+    if(!confirm('Marcar este agendamento como cancelado?')) return;
+    const all2=getAppts(), t=all2.find(x=>x.id==b.dataset.x); if(t){t.status='Cancelado';t.note='Cancelado pelo estúdio';}
+    store.set('sb_appts',all2); toast('Agendamento marcado como cancelado.'); viewAdmin();
+  });
+  $('#bsend').onclick=batchSend; syncBatch();
+}
+/* Envio em lote: o WhatsApp abre uma conversa por vez */
+function batchSend(){
+  const k=admKey, sel=getAppts().filter(a=>admSel.has(a.id));
+  const r=openModal(`<h2>${esc(CFG.msgs[k].label)} em lote</h2><p class="sub">Toque em “Enviar” em cada cliente ou use “Abrir próximo”. O WhatsApp abre uma conversa por vez.</p>
+    <div id="q">${sel.map(a=>`<div class="hours-row"><span>${esc(a.name)}<br><small>${esc(a.service)} · ${fmtDate(a.date)} às ${a.time}</small></span>${waLink(k,a)?`<a class="btn sm" href="${waLink(k,a)}" target="_blank" rel="noopener">Enviar</a>`:'<small>sem telefone</small>'}</div>`).join('')}</div>
+    <button class="btn" id="nx2" style="width:100%;margin-top:1rem">Abrir próximo</button>`);
+  const mark=el=>{el.textContent='Enviado ✓';el.classList.add('ghost')};
+  r.querySelectorAll('#q a').forEach(a=>a.addEventListener('click',()=>mark(a)));
+  $('#nx2',r).onclick=()=>{
+    const a=[...r.querySelectorAll('#q a')].find(x=>!x.classList.contains('ghost'));
+    if(!a) return toast('Todos já foram abertos.');
+    window.open(a.href,'_blank','noopener'); mark(a);
+  };
 }
 
 /* ===== 16. TELA: ESTABELECIMENTO ===== */
