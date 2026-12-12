@@ -7,8 +7,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mania de Manicure">
 <title>Mania de Manicure · Agendamento online</title>
-<!-- Login oficial do Google (Google Identity Services) -->
-<script src="https://accounts.google.com/gsi/client" async defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -166,6 +164,9 @@ select,textarea{width:100%;padding:.75rem 1rem;border-radius:12px;border:1.5px s
 .chk{display:flex;align-items:center;gap:.5rem;font-weight:500;margin:0}
 input[type=checkbox]{width:auto;accent-color:var(--primary);transform:scale(1.25);margin-right:.4rem}
 a.btn{text-decoration:none}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:.7rem;width:100%;padding:.8rem 1.2rem;border-radius:999px;background:#fff;border:1.5px solid var(--border);font-weight:500;transition:all .2s}
+.gbtn:hover{background:var(--card);border-color:var(--primary)}
+.gbtn svg{width:20px;height:20px;stroke:none}
 </style>
 </head>
 <body>
@@ -195,13 +196,23 @@ a.btn{text-decoration:none}
 
 <div id="modalRoot"></div>
 
-<script>
+<script type="module">
+/* Firebase (login com Google + banco de dados Firestore) */
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import {getFirestore,doc,getDoc,setDoc,collection,query,where,onSnapshot,writeBatch} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 /* ===== 8. CONFIGURAÇÕES EDITÁVEIS (nome, preços, horários, links) ===== */
 const CFG = {
   salon: 'Mania de Manicure',
-  // Cole aqui o Client ID OAuth do Google Cloud (termina em .apps.googleusercontent.com).
-  // Vazio = usa o login simulado. Preenchido = usa o botão oficial "Fazer login com o Google".
-  googleClientId: '888060519477-5odcdl3sqk629p7td69e2f5arj30and1.apps.googleusercontent.com',
+  // Configuração do Firebase (Console Firebase > Configurações do projeto > Seus apps)
+  firebase: {
+    apiKey: "AIzaSyCpHl-5YmSLhrKl6FV9we2Ff3L7q_eAJMU",
+    authDomain: "mania-de-manicure.firebaseapp.com",
+    projectId: "mania-de-manicure",
+    storageBucket: "mania-de-manicure.firebasestorage.app",
+    messagingSenderId: "882404790399",
+    appId: "1:882404790399:web:99b427514429d81efd6f4a"
+  },
   // E-mails com acesso ao Painel admin (use o Gmail da dona do estúdio)
   adminEmails: ['antoniomotajr@gmail.com', 'efmaniademanicure@gmail.com'],
   // Mensagens prontas do WhatsApp (admin). Use {nome} {salao} {servico} {data} {hora}
@@ -229,6 +240,7 @@ const CFG = {
     {id:'esm', name:'Esmaltação em gel', min:60, price:60}
   ]
 };
+const app = initializeApp(CFG.firebase), auth = getAuth(app), db = getFirestore(app);
 const DAYS = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
 
 /* ===== 9. UTILITÁRIOS E ARMAZENAMENTO (localStorage) ===== */
@@ -239,9 +251,9 @@ const store = {
   get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},
   set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-const getUsers = () => store.get('sb_users', {});     // cadastros por e-mail
-const getAppts = () => store.get('sb_appts', []);     // todos os agendamentos
-let user = store.get('sb_session', null);             // sessão ativa
+let user = null, APPTS = [], SLOTS = [];              // usuário logado, agendamentos e horários ocupados (Firestore em tempo real)
+const getAppts = () => APPTS;
+const slotId = a => `${a.date}_${a.time.replace(':','')}`;
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const toMin = t => +t.slice(0,2)*60 + +t.slice(3);
 const toHM = m => `${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
@@ -276,80 +288,69 @@ const closeModal=()=>$('#modalRoot').innerHTML='';
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 $('#btnExp').onclick=()=>openModal(`<h2>Expediente</h2><p class="sub">${esc(CFG.salon)}</p>${hoursHTML()}`);
 
-/* ===== 12. AUTENTICAÇÃO SIMULADA (Gmail + telefone) ===== */
+/* ===== 12. AUTENTICAÇÃO (Firebase: Google) E CADASTRO DO TELEFONE ===== */
 $('#btnEntrar').onclick=loginStep1;
 $('#btnAgendar').onclick=loginStep1;
-/* Tela "Escolha uma conta": lista as contas já cadastradas neste aparelho */
-/* Login oficial do Google: botão renderizado pela biblioteca GIS */
-function loginGoogle(){
-  const r=openModal(`<h2>Entrar</h2><p class="sub">Use sua conta Google para acessar.</p><div id="gbtn" style="display:flex;justify-content:center;min-height:44px"></div><p class="err" id="eg"></p>`);
-  let tries=0;
-  (function init(){
-    if(!(window.google&&google.accounts)){
-      if(tries++<50) return setTimeout(init,200);
-      return $('#eg',r).textContent='Não foi possível carregar o login do Google. Verifique sua conexão.';
-    }
-    google.accounts.id.initialize({client_id:CFG.googleClientId,callback:onGoogle});
-    google.accounts.id.renderButton($('#gbtn',r),{theme:'outline',size:'large',shape:'pill',text:'signin_with',locale:'pt-BR',width:280});
-  })();
-}
-/* Retorno do Google: lê nome e e-mail do token. Em produção, valide o token no servidor. */
-function onGoogle(resp){
-  let p;
-  try{ const b=resp.credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'); p=JSON.parse(decodeURIComponent(escape(atob(b)))); }
-  catch(e){ return toast('Falha ao ler a conta Google.'); }
-  const email=(p.email||'').toLowerCase(), users=getUsers();
-  if(users[email]) return startSession(users[email]);       // já cadastrado
-  loginStep2({name:p.name||email.split('@')[0],email,picture:p.picture||''});     // primeiro acesso: pede telefone
-}
+const G_SVG='<svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.9 2.4 30.4 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.5 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
 function loginStep1(){
-  if(CFG.googleClientId) return loginGoogle();
-  const list=Object.values(getUsers());
-  if(!list.length) return loginForm();                       // sem contas salvas: vai direto ao formulário
-  const r=openModal(`<h2>Escolha uma conta</h2><p class="sub">Prosseguir para ${esc(CFG.salon)}</p>`+
-    list.map((u,i)=>`<button class="acc" data-i="${i}"><span class="av">${esc(u.name[0].toUpperCase())}</span><span><b>${esc(u.name)}</b><br><small>${esc(u.email)}</small></span></button>`).join('')+
-    `<button class="acc" id="other"><span class="av">+</span><b>Usar outra conta</b></button>`);
-  r.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>startSession(list[b.dataset.i]));
-  $('#other',r).onclick=loginForm;
-}
-/* Formulário para entrar com uma conta nova (nome + Gmail) */
-function loginForm(){
-  const r=openModal(`<h2>Usar outra conta</h2><p class="sub">Informe seu nome e e-mail Gmail.</p>
-    <label for="gn">Seu nome</label><input id="gn" placeholder="Maria Silva" autocomplete="name">
-    <label for="ge">E-mail Gmail</label><input id="ge" type="email" placeholder="voce@gmail.com" autocomplete="email">
-    <p class="err" id="e1"></p>
-    <button class="btn" style="width:100%;margin-top:.5rem" id="go">Continuar com Gmail</button>
-    <p class="sub" style="font-size:.8rem;margin-top:.8rem">Login simulado: nenhum dado sai do seu aparelho.</p>`);
-  $('#go',r).onclick=()=>{
-    const name=$('#gn',r).value.trim(), email=$('#ge',r).value.trim().toLowerCase();
-    if(name.length<2) return $('#e1',r).textContent='Informe seu nome.';
-    if(!/^[a-z0-9._%+-]+@gmail\.com$/.test(email)) return $('#e1',r).textContent='Use um e-mail @gmail.com válido.';
-    const users=getUsers();
-    if(users[email]) return startSession(users[email]);      // já cadastrado
-    loginStep2({name,email});                                // primeiro acesso
+  const r=openModal(`<h2>Entrar</h2><p class="sub">Use sua conta Google para acessar.</p><button class="gbtn" id="gg">${G_SVG}<span>Fazer login com o Google</span></button><p class="err" id="eg"></p>`);
+  $('#gg',r).onclick=async()=>{
+    const prov=new GoogleAuthProvider();
+    try{ await signInWithPopup(auth,prov); }
+    catch(e){
+      if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment') return signInWithRedirect(auth,prov);
+      if(!['auth/popup-closed-by-user','auth/cancelled-popup-request'].includes(e.code)) $('#eg',r).textContent='Não foi possível entrar. Tente novamente.';
+    }
   };
 }
+/* Primeiro acesso: pede o telefone (WhatsApp) com máscara */
 function loginStep2(p){
   const r=openModal(`<h2>Quase lá, ${esc(p.name.split(' ')[0])}!</h2><p class="sub">Informe seu WhatsApp para confirmarmos seus horários.</p>
     <label for="ph">Telefone (WhatsApp)</label><input id="ph" inputmode="numeric" placeholder="(00) 00000-0000" maxlength="15">
     <p class="err" id="e2"></p><button class="btn" style="width:100%" id="fin">Concluir cadastro</button>`);
+  const quit=()=>{closeModal();signOut(auth)};
+  $('.x',r).onclick=quit; $('.overlay',r).onclick=e=>{if(e.target.classList.contains('overlay'))quit()};
   const ph=$('#ph',r);
   ph.oninput=()=>{let d=ph.value.replace(/\D/g,'').slice(0,11);
     ph.value=d.length>6?`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`:d.length>2?`(${d.slice(0,2)}) ${d.slice(2)}`:d?`(${d}`:''};
-  $('#fin',r).onclick=()=>{
+  $('#fin',r).onclick=async()=>{
     if(!/^\(\d{2}\) \d{5}-\d{4}$/.test(ph.value)) return $('#e2',r).textContent='Digite o telefone completo: (00) 00000-0000.';
-    const u={...p,phone:ph.value}, users=getUsers(); users[u.email]=u; store.set('sb_users',users); startSession(u);
+    try{
+      await setDoc(doc(db,'users',p.uid),{name:p.name,email:p.email,phone:ph.value,picture:p.picture||''});
+      user={...p,phone:ph.value}; closeModal(); listen(); showApp(); toast(`Bem-vinda, ${p.name.split(' ')[0]}!`);
+    }catch(e){ console.error(e); $('#e2',r).textContent='Não foi possível salvar. Tente novamente.'; }
   };
 }
-function startSession(u){ user=u; store.set('sb_session',u); closeModal(); showApp(); toast(`Bem-vinda, ${u.name.split(' ')[0]}!`); }
-function logout(){ try{google.accounts.id.disableAutoSelect()}catch(e){} user=null; localStorage.removeItem('sb_session'); $('#app').classList.add('hidden'); $('#home').classList.remove('hidden'); }
+function logout(){ signOut(auth); }
+/* Dados em tempo real: cada cliente lê só os seus agendamentos; admin lê todos */
+let unsubs=[];
+function listen(){
+  const col=collection(db,'appointments'), q=isAdmin()?col:query(col,where('uid','==',user.uid));
+  unsubs=[
+    onSnapshot(q,sn=>{APPTS=sn.docs.map(d=>({id:d.id,...d.data()}));refresh()},e=>console.error(e)),
+    onSnapshot(collection(db,'slots'),sn=>{SLOTS=sn.docs.map(d=>d.data());refresh()},e=>console.error(e))
+  ];
+}
+function refresh(){
+  if(!user) return;
+  if(view==='meus') viewMeus(); else if(view==='admin') viewAdmin(); else if(view==='novo'&&$('#slots')) drawSlots();
+}
+onAuthStateChanged(auth,async f=>{
+  unsubs.forEach(u=>u()); unsubs=[];
+  if(!f){ user=null; APPTS=[]; SLOTS=[]; $('#app').classList.add('hidden'); $('#home').classList.remove('hidden'); return; }
+  const base={uid:f.uid,email:(f.email||'').toLowerCase(),name:f.displayName||(f.email||'').split('@')[0],picture:f.photoURL||''};
+  try{
+    const snap=await getDoc(doc(db,'users',f.uid));
+    if(snap.exists()){ user={...base,phone:snap.data().phone||'',name:snap.data().name||base.name}; closeModal(); listen(); showApp(); }
+    else loginStep2(base);
+  }catch(e){ console.error(e); toast('Erro ao carregar o cadastro. Confira as regras do Firestore.'); }
+});
 
 /* ===== 13. PAINEL: menu e navegação ===== */
 const MENU=[['novo','Novo agendamento','cal'],['meus','Meus agendamentos','list'],['estab','Estabelecimento','shop'],['priv','Privacidade','lock']];
 let view='novo';
 function showApp(){
   $('#home').classList.add('hidden'); $('#app').classList.remove('hidden'); go('novo');
-  const n=unread(); if(n) setTimeout(()=>toast(n===1?'Você tem 1 comunicado do estúdio.':`Você tem ${n} comunicados do estúdio.`),400);
 }
 /* Barra superior: mostra quem está logado */
 function renderTopbar(){
@@ -360,7 +361,7 @@ function renderTopbar(){
 function go(v){
   view=v; renderTopbar();
   $('#side').innerHTML=`<div class="brand"><img src="logo.png" alt="${esc(CFG.salon)}" style="height:60px;max-width:100%;object-fit:contain"></div>`+
-    MENU.concat(isAdmin()?[['admin','Painel admin','adm']]:[]).map(([k,l,i])=>`<button class="nav ${k===v?'on':''}" data-v="${k}">${ICON[i]}<span>${l}${k==='meus'&&unread()?` <i class="bdg">${unread()}</i>`:''}</span></button>`).join('')+
+    MENU.concat(isAdmin()?[['admin','Painel admin','adm']]:[]).map(([k,l,i])=>`<button class="nav ${k===v?'on':''}" data-v="${k}">${ICON[i]}<span>${l}</span></button>`).join('')+
     `<button class="nav out" data-v="sair">${ICON.out}<span>Sair</span></button>`;
   $('#side').querySelectorAll('.nav').forEach(b=>b.onclick=()=>b.dataset.v==='sair'?logout():go(b.dataset.v));
   ({novo:viewNovo,meus:viewMeus,estab:viewEstab,priv:viewPriv,admin:viewAdmin})[v]();
@@ -400,7 +401,7 @@ function drawSlots(){
   const box=$('#slots');
   if(!B.svc||!B.date) return box.innerHTML='<small>Escolha serviço e data para ver os horários.</small>';
   const [y,m,d]=B.date.split('-').map(Number), hr=CFG.hours[new Date(y,m-1,d).getDay()];
-  const busy=getAppts().filter(a=>a.date===B.date&&a.status==='Confirmado').map(a=>[toMin(a.time),toMin(a.time)+a.min]);
+  const busy=SLOTS.filter(a=>a.date===B.date).map(a=>[toMin(a.time),toMin(a.time)+a.min]);
   const nowMin=B.date===ymd(new Date())?new Date().getHours()*60+new Date().getMinutes():-1;
   let out='';
   for(let t=hr[0]*60;t+B.svc.min<=hr[1]*60;t+=CFG.slotStep){
@@ -413,40 +414,26 @@ function drawSlots(){
 function drawSum(){
   const ok=B.svc&&B.date&&B.time;
   $('#sum').innerHTML=`<div>${ok?`<b>${esc(B.svc.name)}</b><br>${fmtDate(B.date)} às ${B.time} · ${money(B.svc.price)}`:'Complete as etapas para confirmar.'}</div><button class="btn" id="conf" ${ok?'':'disabled'}>Confirmar agendamento</button>`;
-  $('#conf').onclick=()=>{
-    const all=getAppts();
-    all.push({id:Date.now(),email:user.email,name:user.name,phone:user.phone,service:B.svc.name,min:B.svc.min,price:B.svc.price,date:B.date,time:B.time,status:'Confirmado'});
-    store.set('sb_appts',all); toast('Agendamento confirmado!'); go('meus');
+  $('#conf').onclick=async()=>{
+    $('#conf').disabled=true;
+    const ref=doc(collection(db,'appointments')), a={uid:user.uid,email:user.email,name:user.name,phone:user.phone,service:B.svc.name,min:B.svc.min,price:B.svc.price,date:B.date,time:B.time,status:'Confirmado',note:'',createdAt:Date.now()};
+    const b=writeBatch(db); b.set(ref,a); b.set(doc(db,'slots',slotId(a)),{uid:user.uid,date:a.date,time:a.time,min:a.min});
+    try{ await b.commit(); toast('Agendamento confirmado!'); go('meus'); }
+    catch(e){ console.error(e); toast('Esse horário acabou de ser ocupado. Escolha outro.'); B.time=null; drawSlots(); drawSum(); }
   };
 }
 
 /* ===== 15. TELA: MEUS AGENDAMENTOS ===== */
 function viewMeus(){
   const mine=getAppts().filter(a=>a.email===user.email).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
-  $('#main').innerHTML=`<h2>Meus agendamentos</h2><p class="sub">Seus horários reservados.</p>`+noticesHTML()+
+  $('#main').innerHTML=`<h2>Meus agendamentos</h2><p class="sub">Seus horários reservados.</p>`+
     (mine.length?mine.map(a=>`<div class="card appt"><div><b>${esc(a.service)}</b> <span class="tag ${a.status==='Cancelado'?'cancel':''}">${a.status}</span><br>${fmtDate(a.date)} às ${a.time} · ${money(a.price)}${a.note?`<br><small>${esc(a.note)}</small>`:''}</div>${a.status==='Confirmado'?`<button class="btn ghost sm" data-c="${a.id}">Cancelar</button>`:''}</div>`).join('')
     :`<div class="card empty">Você ainda não tem agendamentos.<br><br><button class="btn" id="n">Agendar agora</button></div>`);
-  markNoticesRead();
   $('#n')&&($('#n').onclick=()=>go('novo'));
   $('#main').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{
     if(!confirm('Cancelar este agendamento?')) return;
-    const all=getAppts(); const a=all.find(x=>x.id==b.dataset.c); if(a)a.status='Cancelado';
-    store.set('sb_appts',all); toast('Agendamento cancelado.'); viewMeus();
+    cancelAppt(b.dataset.c,'Cancelado pelo cliente');
   });
-}
-
-/* ===== 15b. COMUNICADOS (cliente) ===== */
-const getNotices=()=>store.get('sb_notices',[]);
-const unread=()=>getNotices().filter(n=>n.email===user.email&&!n.read).length;
-function noticesHTML(){
-  const ns=getNotices().filter(n=>n.email===user.email).sort((a,b)=>b.at.localeCompare(a.at)).slice(0,5);
-  if(!ns.length) return '';
-  return `<div class="sec"><h3>Comunicados do estúdio</h3>${ns.map(n=>`<div class="card notice ${n.read?'':'new'}"><small>${new Date(n.at).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}${n.read?'':' · <b>novo</b>'}</small><p>${esc(n.text)}</p></div>`).join('')}</div><div class="sec"><h3>Agendamentos</h3></div>`;
-}
-function markNoticesRead(){
-  const ns=getNotices(); let ch=false;
-  ns.forEach(n=>{if(n.email===user.email&&!n.read){n.read=true;ch=true}});
-  if(ch){store.set('sb_notices',ns); const b=$('.bdg'); if(b) b.remove();}
 }
 
 /* ===== 15c. PAINEL ADMIN: lista com mensagens prontas no WhatsApp (individual ou em lote) ===== */
@@ -476,12 +463,11 @@ function viewAdmin(){
   const syncBatch=()=>{ $('#bsend').disabled=!admSel.size; $('#bsend').textContent=`Enviar em lote (${admSel.size})`; $('#selAll').checked=conf.length>0&&admSel.size===conf.length; };
   $('#bk').value=admKey; $('#bk').onchange=e=>{admKey=e.target.value};
   $('#selAll').onchange=e=>{ conf.forEach(a=>e.target.checked?admSel.add(a.id):admSel.delete(a.id)); $('#main').querySelectorAll('.sel').forEach(c=>c.checked=e.target.checked); syncBatch(); };
-  $('#main').querySelectorAll('.sel').forEach(c=>{ c.checked=admSel.has(+c.dataset.id); c.onchange=()=>{ c.checked?admSel.add(+c.dataset.id):admSel.delete(+c.dataset.id); syncBatch(); }; });
+  $('#main').querySelectorAll('.sel').forEach(c=>{ c.checked=admSel.has(c.dataset.id); c.onchange=()=>{ c.checked?admSel.add(c.dataset.id):admSel.delete(c.dataset.id); syncBatch(); }; });
   $('#main').querySelectorAll('.tab').forEach(b=>b.onclick=()=>{admF=b.dataset.f;admSel.clear();viewAdmin()});
   $('#main').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{
     if(!confirm('Marcar este agendamento como cancelado?')) return;
-    const all2=getAppts(), t=all2.find(x=>x.id==b.dataset.x); if(t){t.status='Cancelado';t.note='Cancelado pelo estúdio';}
-    store.set('sb_appts',all2); toast('Agendamento marcado como cancelado.'); viewAdmin();
+    cancelAppt(b.dataset.x,'Cancelado pelo estúdio');
   });
   $('#bsend').onclick=batchSend; syncBatch();
 }
@@ -498,6 +484,13 @@ function batchSend(){
     if(!a) return toast('Todos já foram abertos.');
     window.open(a.href,'_blank','noopener'); mark(a);
   };
+}
+
+/* Cancelar: marca o agendamento e libera o horário */
+async function cancelAppt(id,note){
+  const a=APPTS.find(x=>x.id===id); if(!a) return;
+  const b=writeBatch(db); b.update(doc(db,'appointments',id),{status:'Cancelado',note}); b.delete(doc(db,'slots',slotId(a)));
+  try{ await b.commit(); toast('Agendamento cancelado.'); }catch(e){ console.error(e); toast('Não foi possível cancelar. Tente de novo.'); }
 }
 
 /* ===== 16. TELA: ESTABELECIMENTO ===== */
@@ -523,7 +516,6 @@ function viewPriv(){
 }
 
 /* ===== 18. INICIALIZAÇÃO ===== */
-if(user) showApp();
 </script>
 </body>
 </html>
