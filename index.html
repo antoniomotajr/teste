@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fff7fa">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mania de Manicure">
+<title>Mania de Manicure · Agendamento online</title>
+<!-- Login oficial do Google (Google Identity Services) -->
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ===== 1. VARIÁVEIS DE COR (paleta do estúdio) ===== */
+:root{
+  --bg:#fff7fa; --card:#fbdce7; --border:#f6cad9;
+  --primary:#c80e60; --primary-hover:#a7094e; --text:#432832;
+  --radius:16px; --ease:cubic-bezier(.2,.8,.2,1);
+}
+/* ===== 2. BASE ===== */
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+html{-webkit-text-size-adjust:100%}
+body{-webkit-tap-highlight-color:transparent;font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+h1,h2,h3{font-family:'Fraunces',Georgia,serif;line-height:1.2}
+button{font:inherit;cursor:pointer;border:0;color:inherit;background:none}
+svg{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+.hidden{display:none!important}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;padding:.75rem 1.4rem;border-radius:999px;background:var(--primary);color:#fff;font-weight:700;transition:background .2s,transform .2s var(--ease)}
+.btn:hover{background:var(--primary-hover);transform:translateY(-2px)}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.4;pointer-events:none}
+.btn.ghost{background:transparent;color:var(--primary);border:1.5px solid var(--primary)}
+.btn.ghost:hover{background:var(--card)}
+.btn.sm{padding:.45rem 1rem;font-size:.9rem}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem}
+/* ===== 3. PÁGINA INICIAL ===== */
+#home{min-height:100%;display:flex;flex-direction:column;padding:1rem 1.25rem;background:radial-gradient(circle at 8% 18%,var(--card) 0,transparent 38%),radial-gradient(circle at 92% 82%,var(--border) 0,transparent 36%),var(--bg)}
+#home header{display:flex;justify-content:flex-end}
+.hero{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1.1rem;padding:2rem 0}
+.logo-wrap{width:210px;height:210px;border-radius:50%;background:var(--card);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;box-shadow:0 12px 30px rgba(200,14,96,.12);animation:float 5s ease-in-out infinite}
+.logo-img{width:84%;height:auto;max-height:80%;object-fit:contain}
+.hero h1{font-family:'DM Sans',system-ui,sans-serif;font-weight:700;font-size:clamp(2.2rem,8vw,3.8rem);letter-spacing:-.02em;color:var(--text)}
+.hero h1 span{color:var(--primary)}
+.hero p{max-width:40ch;opacity:.85;font-size:1.1rem}
+.btn.big{padding:1rem 2rem;font-size:1.1rem;box-shadow:0 10px 24px rgba(200,14,96,.28)}
+.btn.enter{padding:.8rem 1.5rem;box-shadow:0 8px 20px rgba(200,14,96,.28)}
+.links{display:flex;flex-wrap:wrap;justify-content:center;gap:.9rem;margin-top:.8rem}
+.link{display:inline-flex;align-items:center;justify-content:center;gap:.6rem;min-width:180px;padding:1rem 1.6rem;border-radius:999px;background:#fff;border:1px solid var(--border);font-weight:700;text-decoration:none;color:var(--text);transition:all .2s var(--ease)}
+.link:hover{background:var(--card);color:var(--primary);border-color:var(--primary);transform:translateY(-2px)}
+@keyframes float{50%{transform:translateY(-8px) rotate(-3deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* ===== 4. MODAL ===== */
+.overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(67,40,50,.5);display:flex;align-items:center;justify-content:center;padding:1rem;z-index:50}
+.modal{background:var(--bg);border-radius:20px;padding:1.75rem;width:100%;max-width:400px;border:1px solid var(--border);animation:pop .25s var(--ease);max-height:90vh;overflow:auto}
+@keyframes pop{from{opacity:0;transform:scale(.94)}}
+.modal h2{margin-bottom:.5rem}
+.modal .x{float:right;font-size:1.4rem;line-height:1}
+label{display:block;font-weight:500;margin:.9rem 0 .3rem;font-size:.9rem}
+input{width:100%;padding:.75rem 1rem;border-radius:12px;border:1.5px solid var(--border);background:#fff;font:inherit;color:var(--text)}
+input:focus{outline:none;border-color:var(--primary)}
+.err{color:var(--primary-hover);font-size:.85rem;min-height:1.2em;margin-top:.3rem}
+.acc{display:flex;align-items:center;gap:.9rem;width:100%;text-align:left;padding:.8rem .6rem;border-top:1px solid var(--border);border-radius:12px;transition:background .2s}
+.acc:hover{background:var(--card)}
+.acc small{opacity:.75}
+.av{width:40px;height:40px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.hours-row{display:flex;justify-content:space-between;padding:.5rem 0;border-bottom:1px dashed var(--border)}
+/* ===== 5. PAINEL LOGADO ===== */
+#app{display:grid;grid-template-columns:250px 1fr;min-height:100%}
+#side{background:var(--card);border-right:1px solid var(--border);padding:1.5rem 1rem;display:flex;flex-direction:column;gap:.35rem;position:sticky;top:0;height:100vh}
+#side .brand{font-family:'Fraunces',serif;font-weight:700;color:var(--primary);font-size:1.2rem;margin-bottom:1rem;display:flex;gap:.5rem;align-items:center}
+.nav{display:flex;align-items:center;gap:.75rem;padding:.75rem 1rem;border-radius:12px;font-weight:500;text-align:left;transition:background .2s}
+.nav:hover{background:var(--border)}
+.nav.on{background:var(--primary);color:#fff}
+.nav.out{margin-top:auto}
+#main{padding:2rem;max-width:900px;width:100%}
+#main h2{font-size:1.8rem;margin-bottom:.25rem}
+.sub{opacity:.8;margin-bottom:1.25rem}
+.sec{margin-top:1.75rem}
+.sec h3{margin-bottom:.75rem;font-size:1.15rem}
+.svc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:.75rem}
+.svc{text-align:left;background:#fff;border:2px solid var(--border);border-radius:var(--radius);padding:1rem;transition:all .2s var(--ease)}
+.svc:hover{transform:translateY(-3px);border-color:var(--primary)}
+.svc.on{background:var(--card);border-color:var(--primary)}
+.svc b{display:block}
+.svc small{opacity:.75}
+.svc .price{color:var(--primary);font-weight:700;margin-top:.4rem}
+/* calendário */
+.cal{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:1rem;max-width:380px}
+.cal-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem;font-weight:700;text-transform:capitalize}
+.cal-h button{width:36px;height:36px;border-radius:50%;background:var(--card)}
+.cal-h button:hover{background:var(--border)}
+.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal-g span{font-size:.75rem;opacity:.6;padding:.25rem 0}
+.day{aspect-ratio:1;border-radius:50%;font-weight:500;transition:all .15s}
+.day:hover:not(:disabled){background:var(--card)}
+.day:disabled{opacity:.25;cursor:not-allowed}
+.day.on{background:var(--primary);color:#fff}
+.slots{display:flex;flex-wrap:wrap;gap:.5rem}
+.slot{padding:.5rem 1rem;border-radius:999px;border:1.5px solid var(--primary);color:var(--primary);font-weight:700;background:#fff;transition:all .15s}
+.slot:hover{background:var(--card)}
+.slot.on{background:var(--primary);color:#fff}
+.slot:disabled{border-color:var(--border);color:var(--border);text-decoration:line-through;cursor:not-allowed}
+.summary{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;align-items:center}
+.appt{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.75rem;margin-bottom:.75rem}
+.tag{padding:.15rem .7rem;border-radius:999px;font-size:.8rem;font-weight:700;background:#fff;border:1px solid var(--primary);color:var(--primary)}
+.tag.cancel{border-color:#999;color:#777}
+.list{padding-left:1.2rem}.list li{margin:.3rem 0}
+.empty{text-align:center;padding:2rem}
+.pol h3{margin:1.2rem 0 .3rem}.pol p{margin-bottom:.5rem}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--text);color:#fff;padding:.7rem 1.3rem;border-radius:999px;z-index:99;animation:pop .25s var(--ease)}
+/* mobile: menu vira barra inferior */
+@media(max-width:760px){
+  #app{display:block}
+  #side{position:fixed;bottom:0;left:0;right:0;top:auto;height:auto;flex-direction:row;justify-content:space-around;padding:.35rem;z-index:40;border:0;border-top:1px solid var(--border)}
+  #side .brand{display:none}
+  .nav{flex-direction:column;gap:.1rem;font-size:.65rem;padding:.4rem .3rem;text-align:center;flex:1}
+  .nav.out{margin-top:0}
+  #main{padding:1.25rem 1rem 6rem}
+}
+/* ===== COMPATIBILIDADE E TELA ÚNICA (PC, tablet, celular, iPhone/iPad) ===== */
+#home{height:100vh;height:100dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:max(.75rem,env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) max(.75rem,env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left))}
+.hero{gap:clamp(.5rem,1.8vh,1rem);padding:.25rem 0}
+.logo-wrap{width:clamp(110px,26vh,200px);height:clamp(110px,26vh,200px)}
+.logo-fb{width:50%;height:50%;color:var(--primary)}
+.hero h1{font-size:clamp(1.9rem,min(9vw,7vh),3.4rem);line-height:1.1}
+.hero p{font-size:clamp(.92rem,2.2vh,1.08rem);max-width:38ch}
+.btn.big{padding:clamp(.7rem,1.8vh,1rem) 1.8rem;font-size:clamp(1rem,2.2vh,1.1rem)}
+.links{margin-top:.2rem;gap:.6rem}
+.link{min-width:0;padding:.75rem 1.2rem}
+@media(max-height:560px){.hero p{display:none}.logo-wrap{width:84px;height:84px}}
+@media(min-width:761px) and (max-width:1024px){#app{grid-template-columns:210px 1fr}#main{padding:1.5rem}}
+@media(max-width:760px){
+  #side{padding-bottom:calc(.35rem + env(safe-area-inset-bottom))}
+  #main{padding-bottom:calc(6rem + env(safe-area-inset-bottom))}
+  .link{flex:1 1 140px}
+}
+#side{height:100vh;height:100dvh}
+@media(max-width:760px){#side{height:auto}}
+</style>
+</head>
+<body>
+
+<!-- ===== 6. HTML: PÁGINA INICIAL ===== -->
+<section id="home">
+  <header><button class="btn enter" id="btnEntrar"><svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>Entrar</button></header>
+  <div class="hero">
+    <!-- Logotipo: arquivo logo.png na mesma pasta do index.html -->
+    <div class="logo-wrap"><img class="logo-img" src="logo.png" alt="Mania de Manicure" onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden')"><svg class="logo-fb hidden" viewBox="0 0 64 64" style="stroke-width:2.4"><rect x="18" y="28" width="28" height="28" rx="9" fill="#fbdce7"/><rect x="25" y="14" width="14" height="14" rx="3" fill="#c80e60"/><path d="M28 14V8M36 14V8M28 8h8"/></svg></div>
+    <h1 id="heroTitle"></h1>
+    <p>Cuidado delicado, esmaltação impecável e alongamentos em gel com biossegurança e conforto em cada detalhe.</p>
+    <button class="btn big" id="btnAgendar"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Agendar meu horário</button>
+    <div class="links">
+      <a class="link" id="lnkWpp" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M3 21l1.6-4.6A8.5 8.5 0 1 1 8 19.5z"/><path d="M9 9c0 3 3 6 6 6l1.3-1.3-2-1-1 .7c-1-.5-1.9-1.4-2.400-2.400l.7-1-1-2z"/></svg>WhatsApp</a>
+      <a class="link" id="lnkInsta" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6"/></svg>Instagram</a>
+      <button class="link" id="btnExp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Expediente</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 7. HTML: PAINEL DO CLIENTE ===== -->
+<section id="app" class="hidden">
+  <nav id="side"></nav>
+  <main id="main"></main>
+</section>
+
+<div id="modalRoot"></div>
+
+<script>
+/* ===== 8. CONFIGURAÇÕES EDITÁVEIS (nome, preços, horários, links) ===== */
+const CFG = {
+  salon: 'Mania de Manicure',
+  // Cole aqui o Client ID OAuth do Google Cloud (termina em .apps.googleusercontent.com).
+  // Vazio = usa o login simulado. Preenchido = usa o botão oficial "Fazer login com o Google".
+  googleClientId: '888060519477-5odcdl3sqk629p7td69e2f5arj30and1.apps.googleusercontent.com',
+  whatsapp: '5561999999999',                         // DDI + DDD + número, só dígitos
+  instagram: 'https://instagram.com/studiobellaunhas',
+  address: 'Rua das Flores, 123, Sala 4 · Asa Sul, Brasília - DF · CEP 70000-000',
+  about: 'Um espaço acolhedor e higienizado, com atendimento individual e materiais esterilizados em autoclave.',
+  amenities: ['Wi-Fi grátis', 'Ar-condicionado', 'Café e chás', 'Esterilização em autoclave', 'Acessibilidade'],
+  payments: ['Pix', 'Cartão de crédito', 'Cartão de débito', 'Dinheiro'],
+  // Horário por dia da semana (0=domingo ... 6=sábado): [abre, fecha] em horas, ou null se fechado
+  hours: {0:null, 1:[9,18], 2:[9,18], 3:[9,18], 4:[9,18], 5:[9,18], 6:[9,14]},
+  slotStep: 30,                                      // intervalo entre horários (minutos)
+  // Serviços: nome, duração (min), preço (R$)
+  services: [
+    {id:'mani', name:'Manicure', min:45, price:35},
+    {id:'pedi', name:'Pedicure', min:60, price:40},
+    {id:'combo', name:'Mão e pé', min:90, price:70},
+    {id:'gel', name:'Alongamento em gel', min:120, price:150},
+    {id:'spa', name:'Spa dos pés', min:75, price:90},
+    {id:'esm', name:'Esmaltação em gel', min:60, price:60}
+  ]
+};
+const DAYS = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+
+/* ===== 9. UTILITÁRIOS E ARMAZENAMENTO (localStorage) ===== */
+const $ = (s, r=document) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = v => v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const store = {
+  get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},
+  set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+const getUsers = () => store.get('sb_users', {});     // cadastros por e-mail
+const getAppts = () => store.get('sb_appts', []);     // todos os agendamentos
+let user = store.get('sb_session', null);             // sessão ativa
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const toMin = t => +t.slice(0,2)*60 + +t.slice(3);
+const toHM = m => `${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
+const fmtDate = s => { const [y,m,d]=s.split('-'); return `${d}/${m}/${y}`; };
+function toast(msg){ const t=document.createElement('div'); t.id='toast'; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),2600); }
+const ICON = {
+  cal:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  list:'<svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
+  shop:'<svg viewBox="0 0 24 24"><path d="M4 9l1-5h14l1 5M4 9v11h16V9M4 9c0 2 4 2 4 0 0 2 4 2 4 0 0 2 4 2 4 0 0 2 4 2 4 0"/></svg>',
+  lock:'<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+  out:'<svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>',
+  logo:'<svg viewBox="0 0 64 64" style="stroke-width:3"><rect x="18" y="28" width="28" height="28" rx="9"/><rect x="25" y="14" width="14" height="14" rx="3"/></svg>'
+};
+
+/* ===== 10. PÁGINA INICIAL: links, expediente ===== */
+document.title = CFG.salon + ' · Agendamento online';
+{ const w=CFG.salon.split(' '), last=w.pop(); $('#heroTitle').innerHTML=esc(w.join(' '))+' <span>'+esc(last)+'</span>'; }
+$('#lnkWpp').href = `https://wa.me/${CFG.whatsapp}?text=${encodeURIComponent('Olá! Gostaria de agendar um horário.')}`;
+$('#lnkInsta').href = CFG.instagram;
+const hoursHTML = () => DAYS.map((n,i)=>{const h=CFG.hours[i];return `<div class="hours-row"><span>${n}</span><b>${h?`${h[0]}h às ${h[1]}h`:'Fechado'}</b></div>`}).join('');
+
+/* ===== 11. MODAIS ===== */
+function openModal(html){
+  const root=$('#modalRoot');
+  root.innerHTML=`<div class="overlay" role="dialog" aria-modal="true"><div class="modal"><button class="x" aria-label="Fechar">×</button>${html}</div></div>`;
+  $('.x',root).onclick=closeModal;
+  $('.overlay',root).onclick=e=>{if(e.target.classList.contains('overlay'))closeModal()};
+  return root;
+}
+const closeModal=()=>$('#modalRoot').innerHTML='';
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+$('#btnExp').onclick=()=>openModal(`<h2>Expediente</h2><p class="sub">${esc(CFG.salon)}</p>${hoursHTML()}`);
+
+/* ===== 12. AUTENTICAÇÃO SIMULADA (Gmail + telefone) ===== */
+$('#btnEntrar').onclick=loginStep1;
+$('#btnAgendar').onclick=loginStep1;
+/* Tela "Escolha uma conta": lista as contas já cadastradas neste aparelho */
+/* Login oficial do Google: botão renderizado pela biblioteca GIS */
+function loginGoogle(){
+  const r=openModal(`<h2>Entrar</h2><p class="sub">Use sua conta Google para acessar.</p><div id="gbtn" style="display:flex;justify-content:center;min-height:44px"></div><p class="err" id="eg"></p>`);
+  let tries=0;
+  (function init(){
+    if(!(window.google&&google.accounts)){
+      if(tries++<50) return setTimeout(init,200);
+      return $('#eg',r).textContent='Não foi possível carregar o login do Google. Verifique sua conexão.';
+    }
+    google.accounts.id.initialize({client_id:CFG.googleClientId,callback:onGoogle});
+    google.accounts.id.renderButton($('#gbtn',r),{theme:'outline',size:'large',shape:'pill',text:'signin_with',locale:'pt-BR',width:280});
+  })();
+}
+/* Retorno do Google: lê nome e e-mail do token. Em produção, valide o token no servidor. */
+function onGoogle(resp){
+  let p;
+  try{ const b=resp.credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'); p=JSON.parse(decodeURIComponent(escape(atob(b)))); }
+  catch(e){ return toast('Falha ao ler a conta Google.'); }
+  const email=(p.email||'').toLowerCase(), users=getUsers();
+  if(users[email]) return startSession(users[email]);       // já cadastrado
+  loginStep2({name:p.name||email.split('@')[0],email});     // primeiro acesso: pede telefone
+}
+function loginStep1(){
+  if(CFG.googleClientId) return loginGoogle();
+  const list=Object.values(getUsers());
+  if(!list.length) return loginForm();                       // sem contas salvas: vai direto ao formulário
+  const r=openModal(`<h2>Escolha uma conta</h2><p class="sub">Prosseguir para ${esc(CFG.salon)}</p>`+
+    list.map((u,i)=>`<button class="acc" data-i="${i}"><span class="av">${esc(u.name[0].toUpperCase())}</span><span><b>${esc(u.name)}</b><br><small>${esc(u.email)}</small></span></button>`).join('')+
+    `<button class="acc" id="other"><span class="av">+</span><b>Usar outra conta</b></button>`);
+  r.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>startSession(list[b.dataset.i]));
+  $('#other',r).onclick=loginForm;
+}
+/* Formulário para entrar com uma conta nova (nome + Gmail) */
+function loginForm(){
+  const r=openModal(`<h2>Usar outra conta</h2><p class="sub">Informe seu nome e e-mail Gmail.</p>
+    <label for="gn">Seu nome</label><input id="gn" placeholder="Maria Silva" autocomplete="name">
+    <label for="ge">E-mail Gmail</label><input id="ge" type="email" placeholder="voce@gmail.com" autocomplete="email">
+    <p class="err" id="e1"></p>
+    <button class="btn" style="width:100%;margin-top:.5rem" id="go">Continuar com Gmail</button>
+    <p class="sub" style="font-size:.8rem;margin-top:.8rem">Login simulado: nenhum dado sai do seu aparelho.</p>`);
+  $('#go',r).onclick=()=>{
+    const name=$('#gn',r).value.trim(), email=$('#ge',r).value.trim().toLowerCase();
+    if(name.length<2) return $('#e1',r).textContent='Informe seu nome.';
+    if(!/^[a-z0-9._%+-]+@gmail\.com$/.test(email)) return $('#e1',r).textContent='Use um e-mail @gmail.com válido.';
+    const users=getUsers();
+    if(users[email]) return startSession(users[email]);      // já cadastrado
+    loginStep2({name,email});                                // primeiro acesso
+  };
+}
+function loginStep2(p){
+  const r=openModal(`<h2>Quase lá, ${esc(p.name.split(' ')[0])}!</h2><p class="sub">Informe seu WhatsApp para confirmarmos seus horários.</p>
+    <label for="ph">Telefone (WhatsApp)</label><input id="ph" inputmode="numeric" placeholder="(00) 00000-0000" maxlength="15">
+    <p class="err" id="e2"></p><button class="btn" style="width:100%" id="fin">Concluir cadastro</button>`);
+  const ph=$('#ph',r);
+  ph.oninput=()=>{let d=ph.value.replace(/\D/g,'').slice(0,11);
+    ph.value=d.length>6?`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`:d.length>2?`(${d.slice(0,2)}) ${d.slice(2)}`:d?`(${d}`:''};
+  $('#fin',r).onclick=()=>{
+    if(!/^\(\d{2}\) \d{5}-\d{4}$/.test(ph.value)) return $('#e2',r).textContent='Digite o telefone completo: (00) 00000-0000.';
+    const u={...p,phone:ph.value}, users=getUsers(); users[u.email]=u; store.set('sb_users',users); startSession(u);
+  };
+}
+function startSession(u){ user=u; store.set('sb_session',u); closeModal(); showApp(); toast(`Bem-vinda, ${u.name.split(' ')[0]}!`); }
+function logout(){ try{google.accounts.id.disableAutoSelect()}catch(e){} user=null; localStorage.removeItem('sb_session'); $('#app').classList.add('hidden'); $('#home').classList.remove('hidden'); }
+
+/* ===== 13. PAINEL: menu e navegação ===== */
+const MENU=[['novo','Novo agendamento','cal'],['meus','Meus agendamentos','list'],['estab','Estabelecimento','shop'],['priv','Privacidade','lock']];
+let view='novo';
+function showApp(){
+  $('#home').classList.add('hidden'); $('#app').classList.remove('hidden'); go('novo');
+}
+function go(v){
+  view=v;
+  $('#side').innerHTML=`<div class="brand"><img src="logo.png" alt="${esc(CFG.salon)}" style="height:60px;max-width:100%;object-fit:contain"></div>`+
+    MENU.map(([k,l,i])=>`<button class="nav ${k===v?'on':''}" data-v="${k}">${ICON[i]}<span>${l}</span></button>`).join('')+
+    `<button class="nav out" data-v="sair">${ICON.out}<span>Sair</span></button>`;
+  $('#side').querySelectorAll('.nav').forEach(b=>b.onclick=()=>b.dataset.v==='sair'?logout():go(b.dataset.v));
+  ({novo:viewNovo,meus:viewMeus,estab:viewEstab,priv:viewPriv})[v]();
+  window.scrollTo(0,0);
+}
+
+/* ===== 14. TELA: NOVO AGENDAMENTO ===== */
+const B={svc:null,date:null,time:null,y:0,m:0};
+function viewNovo(){
+  const now=new Date(); B.svc=null;B.date=null;B.time=null;B.y=now.getFullYear();B.m=now.getMonth();
+  $('#main').innerHTML=`<h2>Novo agendamento</h2><p class="sub">Escolha o serviço, o dia e o horário.</p>
+    <div class="sec"><h3>1. Serviço</h3><div class="svc-grid">${CFG.services.map(s=>`<button class="svc" data-id="${s.id}"><b>${esc(s.name)}</b><small>${s.min} min</small><div class="price">${money(s.price)}</div></button>`).join('')}</div></div>
+    <div class="sec"><h3>2. Data</h3><div class="cal" id="cal"></div></div>
+    <div class="sec"><h3>3. Horário</h3><div id="slots" class="slots"><small>Escolha serviço e data para ver os horários.</small></div></div>
+    <div class="sec card summary" id="sum"></div>`;
+  $('#main').querySelectorAll('.svc').forEach(b=>b.onclick=()=>{
+    B.svc=CFG.services.find(s=>s.id===b.dataset.id); B.time=null;
+    $('#main').querySelectorAll('.svc').forEach(x=>x.classList.toggle('on',x===b)); drawSlots(); drawSum();
+  });
+  drawCal(); drawSum();
+}
+function drawCal(){
+  const first=new Date(B.y,B.m,1), days=new Date(B.y,B.m+1,0).getDate(), today=new Date(); today.setHours(0,0,0,0);
+  const title=first.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+  let h=`<div class="cal-h"><button id="pv" aria-label="Mês anterior">‹</button><span>${title}</span><button id="nx" aria-label="Próximo mês">›</button></div><div class="cal-g">`+
+    ['D','S','T','Q','Q','S','S'].map(d=>`<span>${d}</span>`).join('')+'<i></i>'.repeat(first.getDay());
+  for(let d=1;d<=days;d++){
+    const dt=new Date(B.y,B.m,d), s=ymd(dt), off=dt<today||!CFG.hours[dt.getDay()];
+    h+=`<button class="day ${s===B.date?'on':''}" data-d="${s}" ${off?'disabled':''}>${d}</button>`;
+  }
+  $('#cal').innerHTML=h+'</div>';
+  $('#pv').onclick=()=>{B.m--;if(B.m<0){B.m=11;B.y--}drawCal()};
+  $('#nx').onclick=()=>{B.m++;if(B.m>11){B.m=0;B.y++}drawCal()};
+  $('#cal').querySelectorAll('.day').forEach(b=>b.onclick=()=>{B.date=b.dataset.d;B.time=null;drawCal();drawSlots();drawSum()});
+}
+function drawSlots(){
+  const box=$('#slots');
+  if(!B.svc||!B.date) return box.innerHTML='<small>Escolha serviço e data para ver os horários.</small>';
+  const [y,m,d]=B.date.split('-').map(Number), hr=CFG.hours[new Date(y,m-1,d).getDay()];
+  const busy=getAppts().filter(a=>a.date===B.date&&a.status==='Confirmado').map(a=>[toMin(a.time),toMin(a.time)+a.min]);
+  const nowMin=B.date===ymd(new Date())?new Date().getHours()*60+new Date().getMinutes():-1;
+  let out='';
+  for(let t=hr[0]*60;t+B.svc.min<=hr[1]*60;t+=CFG.slotStep){
+    const clash=busy.some(([s,e])=>t<e&&t+B.svc.min>s)||t<=nowMin;
+    out+=`<button class="slot ${toHM(t)===B.time?'on':''}" data-t="${toHM(t)}" ${clash?'disabled':''}>${toHM(t)}</button>`;
+  }
+  box.innerHTML=out||'<small>Sem horários neste dia.</small>';
+  box.querySelectorAll('.slot').forEach(b=>b.onclick=()=>{B.time=b.dataset.t;drawSlots();drawSum()});
+}
+function drawSum(){
+  const ok=B.svc&&B.date&&B.time;
+  $('#sum').innerHTML=`<div>${ok?`<b>${esc(B.svc.name)}</b><br>${fmtDate(B.date)} às ${B.time} · ${money(B.svc.price)}`:'Complete as etapas para confirmar.'}</div><button class="btn" id="conf" ${ok?'':'disabled'}>Confirmar agendamento</button>`;
+  $('#conf').onclick=()=>{
+    const all=getAppts();
+    all.push({id:Date.now(),email:user.email,name:user.name,phone:user.phone,service:B.svc.name,min:B.svc.min,price:B.svc.price,date:B.date,time:B.time,status:'Confirmado'});
+    store.set('sb_appts',all); toast('Agendamento confirmado!'); go('meus');
+  };
+}
+
+/* ===== 15. TELA: MEUS AGENDAMENTOS ===== */
+function viewMeus(){
+  const mine=getAppts().filter(a=>a.email===user.email).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
+  $('#main').innerHTML=`<h2>Meus agendamentos</h2><p class="sub">Seus horários reservados.</p>`+
+    (mine.length?mine.map(a=>`<div class="card appt"><div><b>${esc(a.service)}</b> <span class="tag ${a.status==='Cancelado'?'cancel':''}">${a.status}</span><br>${fmtDate(a.date)} às ${a.time} · ${money(a.price)}</div>${a.status==='Confirmado'?`<button class="btn ghost sm" data-c="${a.id}">Cancelar</button>`:''}</div>`).join('')
+    :`<div class="card empty">Você ainda não tem agendamentos.<br><br><button class="btn" id="n">Agendar agora</button></div>`);
+  $('#n')&&($('#n').onclick=()=>go('novo'));
+  $('#main').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{
+    if(!confirm('Cancelar este agendamento?')) return;
+    const all=getAppts(); const a=all.find(x=>x.id==b.dataset.c); if(a)a.status='Cancelado';
+    store.set('sb_appts',all); toast('Agendamento cancelado.'); viewMeus();
+  });
+}
+
+/* ===== 16. TELA: ESTABELECIMENTO ===== */
+function viewEstab(){
+  $('#main').innerHTML=`<h2>${esc(CFG.salon)}</h2><p class="sub">${esc(CFG.about)}</p>
+    <div class="card"><h3>Endereço</h3><p>${esc(CFG.address)}</p></div>
+    <div class="sec card"><h3>Comodidades</h3><ul class="list">${CFG.amenities.map(a=>`<li>${esc(a)}</li>`).join('')}</ul></div>
+    <div class="sec card"><h3>Formas de pagamento</h3><ul class="list">${CFG.payments.map(a=>`<li>${esc(a)}</li>`).join('')}</ul></div>
+    <div class="sec card"><h3>Expediente</h3>${hoursHTML()}</div>`;
+}
+
+/* ===== 17. TELA: POLÍTICA DE PRIVACIDADE (LGPD) ===== */
+function viewPriv(){
+  $('#main').innerHTML=`<h2>Política de privacidade</h2><p class="sub">Em conformidade com a Lei Geral de Proteção de Dados (Lei 13.709/2018).</p>
+  <div class="card pol">
+    <h3>Dados que coletamos</h3><p>Nome, e-mail e telefone (WhatsApp), além dos serviços, datas e horários que você agenda.</p>
+    <h3>Para que usamos</h3><p>Identificar você, gerenciar horários e entrar em contato pelo WhatsApp para confirmações, lembretes ou remarcações.</p>
+    <h3>Base legal</h3><p>Execução do serviço contratado e consentimento, dado ao concluir o cadastro.</p>
+    <h3>Compartilhamento</h3><p>Não vendemos nem compartilhamos seus dados com terceiros para fins de marketing.</p>
+    <h3>Armazenamento e segurança</h3><p>Os dados ficam guardados somente pelo tempo necessário ao atendimento e protegidos contra acesso indevido.</p>
+    <h3>Seus direitos</h3><p>Você pode pedir acesso, correção, portabilidade ou exclusão dos seus dados a qualquer momento pelo nosso WhatsApp.</p>
+  </div>`;
+}
+
+/* ===== 18. INICIALIZAÇÃO ===== */
+if(user) showApp();
+</script>
+</body>
+</html>
