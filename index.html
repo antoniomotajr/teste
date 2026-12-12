@@ -199,7 +199,7 @@ a.btn{text-decoration:none}
 <script type="module">
 /* Firebase (login com Google + banco de dados Firestore) */
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import {getFirestore,doc,getDoc,setDoc,collection,query,where,onSnapshot,writeBatch} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 /* ===== 8. CONFIGURAÇÕES EDITÁVEIS (nome, preços, horários, links) ===== */
 const CFG = {
@@ -296,10 +296,19 @@ function loginStep1(){
   const r=openModal(`<h2>Entrar</h2><p class="sub">Use sua conta Google para acessar.</p><button class="gbtn" id="gg">${G_SVG}<span>Fazer login com o Google</span></button><p class="err" id="eg"></p>`);
   $('#gg',r).onclick=async()=>{
     const prov=new GoogleAuthProvider();
+    const out=$('#eg',r); out.textContent='';
     try{ await signInWithPopup(auth,prov); }
     catch(e){
-      if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment') return signInWithRedirect(auth,prov);
-      if(!['auth/popup-closed-by-user','auth/cancelled-popup-request'].includes(e.code)) $('#eg',r).textContent='Não foi possível entrar. Tente novamente.';
+      console.error('Login Google:',e.code,e.message);
+      if(['auth/popup-closed-by-user','auth/cancelled-popup-request'].includes(e.code)) return;
+      const msg={
+        'auth/unauthorized-domain':`O endereço ${location.hostname} não está autorizado no Firebase (Authentication > Configurações > Domínios autorizados).`,
+        'auth/operation-not-allowed':'O login com Google está desativado no Firebase (Authentication > Método de login).',
+        'auth/popup-blocked':'O navegador bloqueou a janela do Google. Libere os pop-ups deste site e tente de novo.',
+        'auth/operation-not-supported-in-this-environment':'Este navegador não permite o login. Abra o site no Chrome ou no Safari.',
+        'auth/network-request-failed':'Sem conexão com o Google. Verifique a internet ou desative o bloqueador de anúncios neste site.'
+      };
+      out.textContent=msg[e.code]||`Não foi possível entrar (${e.code||e.message}).`;
     }
   };
 }
