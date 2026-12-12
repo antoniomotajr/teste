@@ -167,6 +167,16 @@ a.btn{text-decoration:none}
 .gbtn{display:flex;align-items:center;justify-content:center;gap:.7rem;width:100%;padding:.8rem 1.2rem;border-radius:999px;background:#fff;border:1.5px solid var(--border);font-weight:500;transition:all .2s}
 .gbtn:hover{background:var(--card);border-color:var(--primary)}
 .gbtn svg{width:20px;height:20px;stroke:none}
+/* ===== SOBRE MIM, DEPOIMENTOS E CONTATO ===== */
+.hero{flex:1 0 auto;min-height:calc(100% - 64px)}
+.info{width:100%;max-width:920px;margin:0 auto;padding:3rem 0 0;text-align:center}
+.info h2{font-size:clamp(1.6rem,5vw,2.1rem);color:var(--primary);margin-bottom:.75rem}
+.info>p{max-width:60ch;margin:0 auto .75rem}
+.quotes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;margin-top:1.5rem;text-align:left}
+.quotes figure{display:flex;flex-direction:column;gap:.75rem;background:#fff}
+.quotes h3{font-size:1.1rem}
+.quotes figcaption{margin-top:auto;font-weight:700;color:var(--primary)}
+.contact{padding-bottom:2rem}.contact a{color:var(--primary);font-weight:700}
 </style>
 </head>
 <body>
@@ -186,6 +196,26 @@ a.btn{text-decoration:none}
       <button class="link" id="btnExp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Expediente</button>
     </div>
   </div>
+  <section class="info" aria-labelledby="hSobre">
+    <h2 id="hSobre">Sobre mim</h2>
+    <p>Sou Elizângela Freitas, da Mania de Manicure. Minha especialidade é Blindagem + Esmaltação em Gel. Cuido das suas unhas com atenção ao acabamento e respeito ao seu estilo.</p>
+    <p>Seu atendimento começa com uma conversa sobre preferências, rotina e o resultado que você deseja.</p>
+    <p>Um momento de cuidado para você se sentir bem.</p>
+  </section>
+  <section class="info" aria-labelledby="hDep">
+    <h2 id="hDep">O que dizem nossas clientes</h2>
+    <p>Experiências que merecem ser contadas.</p>
+    <div class="quotes">
+      <figure class="card"><h3>Durabilidade</h3><blockquote>“Meu alongamento ficou lindo e se manteve bem até a manutenção. Segui os cuidados orientados e gostei muito de como ele acompanhou minha rotina!”</blockquote><figcaption>Lisângela Vitorino</figcaption></figure>
+      <figure class="card"><h3>Atendimento e ambiente</h3><blockquote>“Me senti acolhida desde o primeiro momento. O ambiente é agradável, o atendimento é atencioso e ela ouviu exatamente o que eu queria. Foi um tempo só meu!”</blockquote><figcaption>Maria Clara</figcaption></figure>
+      <figure class="card"><h3>Naturalidade</h3><blockquote>“Eu queria um resultado delicado, e ficou do jeitinho que imaginei. O formato combinou com minhas mãos e o acabamento ficou tão natural que me apaixonei!”</blockquote><figcaption>Valdeci Lima</figcaption></figure>
+    </div>
+  </section>
+  <footer class="info contact">
+    <h2>Fale com a Mania de Manicure</h2>
+    <p>WhatsApp: <a href="https://wa.me/5561981778937" target="_blank" rel="noopener">+55 (61) 98177-8937</a></p>
+    <p>Instagram: <a href="https://www.instagram.com/efmaniademanicure/" target="_blank" rel="noopener">@efmaniademanicure</a></p>
+  </footer>
 </section>
 
 <!-- ===== 7. HTML: PAINEL DO CLIENTE ===== -->
@@ -214,7 +244,7 @@ const CFG = {
     appId: "1:882404790399:web:99b427514429d81efd6f4a"
   },
   // E-mails com acesso ao Painel admin (use o Gmail da dona do estúdio)
-  adminEmails: ['antoniomotajr@gmail.com', 'Elizangelafreitas01@gmail.com'],
+  adminEmails: ['antoniomotajr@gmail.com', 'efmaniademanicure@gmail.com'],
   // Mensagens prontas do WhatsApp (admin). Use {nome} {salao} {servico} {data} {hora}
   msgs: {
     cancel:   {label:'Cancelamento',  text:'Olá, {nome}! Aqui é do {salao}. Precisamos cancelar o seu agendamento de {servico} ({data} às {hora}). Pedimos desculpas pelo transtorno e ficamos à disposição para marcar um novo horário.'},
@@ -223,9 +253,9 @@ const CFG = {
   },
   whatsapp: '5561981778937',                         // DDI + DDD + número, só dígitos
   instagram: 'https://www.instagram.com/efmaniademanicure/',
-  address: 'SHPS 702, Conjunto B - Ceilândia, Brasília - DF, Brasil',
+  address: 'Rua das Flores, 123, Sala 4 · Asa Sul, Brasília - DF · CEP 70000-000',
   about: 'Um espaço acolhedor e higienizado, com atendimento individual e materiais esterilizados em autoclave.',
-  amenities: ['Wi-Fi grátis', 'Café e chás', 'Esterilização em autoclave', 'Acessibilidade'],
+  amenities: ['Wi-Fi grátis', 'Ar-condicionado', 'Café e chás', 'Esterilização em autoclave', 'Acessibilidade'],
   payments: ['Pix', 'Cartão de crédito', 'Cartão de débito', 'Dinheiro'],
   // Horário por dia da semana (0=domingo ... 6=sábado): [abre, fecha] em horas, ou null se fechado
   hours: {0:null, 1:[9,18], 2:[9,18], 3:[9,18], 4:[9,18], 5:[9,18], 6:[9,14]},
